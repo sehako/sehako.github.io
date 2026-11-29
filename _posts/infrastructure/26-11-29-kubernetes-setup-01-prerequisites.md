@@ -61,7 +61,11 @@ cgroup은 v1과 v2가 존재하며, 다음과 같은 차이점이 존재합니�
 {% include code-header.html %}
 ```shell
 stat -fc %T /sys/fs/cgroup/
->> cgroup2fs
+```
+
+{% include code-header.html %}
+```text
+cgroup2fs
 ```
 
 cgroup v1 환경이라면 `tmpfs`로 출력됩니다. 이럴 때 커널이 v2를 지원한다면 각 배포판의 변경 방법에 따라서 변경이 가능하지만, 변경이 불가능하다면 쿠버네티스 설치 버전을 낮추거나 OS를 업데이트 해야 합니다.
@@ -73,7 +77,11 @@ cgroup은 내부적으로 각 자원 영역을 담당하는 컨트롤러를 통�
 {% include code-header.html %}
 ```shell
 cat /sys/fs/cgroup/cgroup.controllers
->> cpuset cpu io memory hugetlb pids rdma misc
+```
+
+{% include code-header.html %}
+```text
+cpuset cpu io memory hugetlb pids rdma misc
 ```
 
 쿠버네티스는 cgroup v2 환경에서 다음과 같은 cgroup controller를 요구합니다.
@@ -102,7 +110,11 @@ cat /sys/fs/cgroup/cgroup.controllers
 {% include code-header.html %}
 ```shell
 ps -p 1 -o comm=
->> systemd
+```
+
+{% include code-header.html %}
+```text
+systemd
 ```
 
 kubelet과 컨테이너 런타임은 리눅스의 cgroup을 생성 및 관리하기 위해서 cgroup driver를 사용하며, 둘 모두 동일한 cgroup driver를 사용해야 합니다. kubelet의 기본 cgroup driver는 cgroupfs이고, 이는 cgroup의 파일 시스템에 직접 접근 및 제어합니다.
@@ -409,7 +421,11 @@ curl -fLO https://github.com/containerd/containerd/releases/download/v2.3.3/cont
 {% include code-header.html %}
 ```bash
 sha256sum -c containerd-2.3.3-linux-arm64.tar.gz.sha256sum
->> containerd-2.3.3-linux-arm64.tar.gz: OK
+```
+
+{% include code-header.html %}
+```text
+containerd-2.3.3-linux-arm64.tar.gz: OK
 ```
 
 ### 압축 해제 및 버전 확인
@@ -427,8 +443,11 @@ sudo tar Cxzvf /usr/local containerd-2.3.3-linux-arm64.tar.gz
 ```bash
 /usr/local/bin/containerd --version
 /usr/local/bin/ctr --version
+```
 
->> containerd github.com/containerd/containerd/v2 v2.3.3 ...
+{% include code-header.html %}
+```text
+containerd github.com/containerd/containerd/v2 v2.3.3 ...
 ctr github.com/containerd/containerd/v2 v2.3.3
 ```
 
@@ -454,8 +473,11 @@ https://raw.githubusercontent.com/containerd/containerd/v2.3.3/containerd.servic
 {% include code-header.html %}
 ```bash
 cat /usr/local/lib/systemd/system/containerd.service
+```
 
->> [Service]
+{% include code-header.html %}
+```text
+[Service]
 ExecStartPre=-/sbin/modprobe overlay
 ExecStart=/usr/local/bin/containerd
 
@@ -552,7 +574,11 @@ curl -fLO https://github.com/opencontainers/runc/releases/download/v1.5.1/runc.s
 {% include code-header.html %}
 ```bash
 grep 'runc.arm64$' runc.sha256sum | sha256sum -c -
->> runc.arm64: OK
+```
+
+{% include code-header.html %}
+```text
+runc.arm64: OK
 ```
 
 ### 설치 및 버전 확인
@@ -569,7 +595,11 @@ sudo install -m 755 runc.arm64 /usr/local/sbin/runc
 {% include code-header.html %}
 ```bash
 /usr/local/sbin/runc --version
->> runc version 1.5.1
+```
+
+{% include code-header.html %}
+```text
+runc version 1.5.1
 ...
 ```
 
@@ -580,7 +610,18 @@ sudo install -m 755 runc.arm64 /usr/local/sbin/runc
 {% include code-header.html %}
 ```bash
 sudo systemctl enable --now containerd
->> Active: active (running)
+```
+
+서비스 상태는 다음 명령어로 확인합니다.
+
+{% include code-header.html %}
+```bash
+sudo systemctl status containerd
+```
+
+{% include code-header.html %}
+```text
+Active: active (running)
 ```
 
 `enable` 옵션은 시스템 재부팅 이후에도 containerd를 자동으로 실행되도록 하며, `--now`는 현재 즉시 서비스를 시작합니다.
