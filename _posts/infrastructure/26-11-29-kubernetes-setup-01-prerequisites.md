@@ -1,5 +1,5 @@
 ---
-title: 쿠버네티스 구축 - 설치를 위한 사전 준비 (시스템 설정과 containerd, runc 설치)
+title: Kubernetes 구축 - 설치를 위한 사전 준비 (시스템 설정과 containerd, runc 설치)
 categories:
   - 배포와 인프라
 toc: true
@@ -10,7 +10,7 @@ date: 2026-11-29
 permalink: "/infrastructure/kubernetes-setup-01-prerequisites/"
 ---
 
-이번 시리즈에서는 오라클 클라우드 인스턴스 단일 노드에 Kubernetes(이하 쿠버네티스)를 설치하여 애플리케이션을 배포해 보려고 합니다. 첫 번째 글에서는 시스템 환경 확인과 설정, containerd와 runc 설치까지의 사전 준비를 다룹니다.
+이번 시리즈에서는 오라클 클라우드 인스턴스 단일 노드에 Kubernetes를 설치하여 애플리케이션을 배포해 보려고 합니다. 첫 번째 글에서는 시스템 환경 확인과 설정, containerd와 runc 설치까지의 사전 준비를 다룹니다.
 
 # 설치 환경
 
@@ -21,20 +21,20 @@ permalink: "/infrastructure/kubernetes-setup-01-prerequisites/"
 - **RAM**: 24GB
 - **아키텍처:** ARM64 (AArch64)
 - **컨테이너 런타임**: containerd
-- **쿠버네티스**: 1.36.4
+- **Kubernetes**: 1.36.4
 - **CNI(Container Network Interface)**: Cilium
 
 시스템 점검부터 설치까지 순서대로 알아보겠습니다.
 
 # 시스템 환경 확인
 
-쿠버네티스를 설치하기 위해서 우선은 운영체제 시스템에 대한 점검이 필요합니다.
+Kubernetes를 설치하기 위해서 우선은 운영체제 시스템에 대한 점검이 필요합니다.
 
-사실 현대 리눅스 배포판을 사용하는 경우에는 이런 설정을 굳이 확인할 필요는 없습니다. 그래도 쿠버네티스가 운영체제와 어떤 방식으로 상호작용하는지 알아보기 위해서 정리합니다.
+사실 현대 리눅스 배포판을 사용하는 경우에는 이런 설정을 굳이 확인할 필요는 없습니다. 그래도 Kubernetes가 운영체제와 어떤 방식으로 상호작용하는지 알아보기 위해서 정리합니다.
 
 ## cgroup 버전
 
-cgroup은 리눅스 커널에서 프로세스의 CPU, 메모리, 디스크 I/O 등의 자원 사용량을 제한하고 추적하는 기능입니다. 쿠버네티스의 자원 관리 기능 또한 cgroup에 의존합니다.
+cgroup은 리눅스 커널에서 프로세스의 CPU, 메모리, 디스크 I/O 등의 자원 사용량을 제한하고 추적하는 기능입니다. Kubernetes의 자원 관리 기능 또한 cgroup에 의존합니다.
 
 {% include code-header.html %}
 ```text
@@ -68,7 +68,7 @@ stat -fc %T /sys/fs/cgroup/
 cgroup2fs
 ```
 
-cgroup v1 환경이라면 `tmpfs`로 출력됩니다. 이럴 때 커널이 v2를 지원한다면 각 배포판의 변경 방법에 따라서 변경이 가능하지만, 변경이 불가능하다면 쿠버네티스 설치 버전을 낮추거나 OS를 업데이트 해야 합니다.
+cgroup v1 환경이라면 `tmpfs`로 출력됩니다. 이럴 때 커널이 v2를 지원한다면 각 배포판의 변경 방법에 따라서 변경이 가능하지만, 변경이 불가능하다면 Kubernetes 설치 버전을 낮추거나 OS를 업데이트 해야 합니다.
 
 ## cgroup controller
 
@@ -84,7 +84,7 @@ cat /sys/fs/cgroup/cgroup.controllers
 cpuset cpu io memory hugetlb pids rdma misc
 ```
 
-쿠버네티스는 cgroup v2 환경에서 다음과 같은 cgroup controller를 요구합니다.
+Kubernetes는 cgroup v2 환경에서 다음과 같은 cgroup controller를 요구합니다.
 
 |기능|필수 여부|
 |---|---|
@@ -137,14 +137,14 @@ cgroupDriver: systemd
 
 ## 방화벽
 
-쿠버네티스 컴포넌트 간 통신에 필요한 포트를 호스트 방화벽이 차단하고 있지 않은지 확인합니다.
+Kubernetes 컴포넌트 간 통신에 필요한 포트를 호스트 방화벽이 차단하고 있지 않은지 확인합니다.
 
 {% include code-header.html %}
 ```bash
 sudo firewall-cmd --list-all
 ```
 
-쿠버네티스는 대표적으로 다음 포트를 사용합니다.
+Kubernetes는 대표적으로 다음 포트를 사용합니다.
 
 **Control Plane**
 
@@ -171,11 +171,11 @@ sudo firewall-cmd --list-all
 
 # 시스템 설정
 
-쿠버네티스를 설치할 수 있는 환경이라는 것을 확인하면, 해당 시스템에 몇 가지 설정을 해야 합니다.
+Kubernetes를 설치할 수 있는 환경이라는 것을 확인하면, 해당 시스템에 몇 가지 설정을 해야 합니다.
 
 ## Swap 비활성화
 
-쿠버네티스는 기본적으로 Swap이 활성화된 노드에서 kubelet이 실행되지 않도록 설정되어 있습니다. 다음 명령어로 Swap을 비활성화 하도록 하겠습니다.
+Kubernetes는 기본적으로 Swap이 활성화된 노드에서 kubelet이 실행되지 않도록 설정되어 있습니다. 다음 명령어로 Swap을 비활성화 하도록 하겠습니다.
 
 {% include code-header.html %}
 ```shell
@@ -199,11 +199,11 @@ sudo vi /etc/fstab
 # /.swapfile    none    swap    sw      0       0
 ```
 
-쿠버네티스에서 Swap을 비활성화 하는 이유는 초기 설계에서 시스템에 Swap이 개입하게 되면 다음 어려움이 존재하기 때문이었습니다.
+Kubernetes에서 Swap을 비활성화 하는 이유는 초기 설계에서 시스템에 Swap이 개입하게 되면 다음 어려움이 존재하기 때문이었습니다.
 
 - 스케줄링 시 자원 산정의 어려움
 
-쿠버네티스의 스케줄러는 Pod에 선언된 메모리와 노드의 할당 가능한 메모리를 기준으로 Pod를 배치합니다.
+Kubernetes의 스케줄러는 Pod에 선언된 메모리와 노드의 할당 가능한 메모리를 기준으로 Pod를 배치합니다.
 
 이때 스케줄러는 Swap을 스케줄링 가능한 메모리 자원으로 산정하지 않으므로 Swap을 활용하는 워크로드가 많아지면 실제 메모리 사용 양상과 스케줄러의 자원 관리 양상에 차이가 발생하여 자원 경합을 예측하기 어려워집니다.
 
@@ -219,9 +219,9 @@ Swap으로 보조저장장치에 적재된 데이터에 다시 접근할 때 데
 
 이러한 문제는 kubelet, 컨테이너 런타임, systemd 등 노드 운영에 필수적인 프로세스의 I/O에도 영향을 줄 수 있습니다.
 
->**쿠버네티스의 메모리 관리 (Node-pressure Eviction)**
+>**Kubernetes의 메모리 관리 (Node-pressure Eviction)**
 >
->쿠버네티스는 메모리 부족 상황 시 일부 Pod를 종료하여 노드의 자원을 확보하며, 이후 Pod에 대한 설정과 여유 자원 유무에 따라서 자원이 충분한 노드에 다시 스케줄링을 수행합니다.
+>Kubernetes는 메모리 부족 상황 시 일부 Pod를 종료하여 노드의 자원을 확보하며, 이후 Pod에 대한 설정과 여유 자원 유무에 따라서 자원이 충분한 노드에 다시 스케줄링을 수행합니다.
 
 ### 워커 노드의 Swap 활용
 
@@ -321,7 +321,7 @@ net.bridge.bridge-nf-call-ip6tables = 1
 
 ## 네트워크 sysctl 설정
 
-쿠버네티스에서 Pod의 네트워크 트래픽을 정상적으로 전달할 수 있도록 리눅스 커널의 네트워크 동작 방식을 설정합니다.
+Kubernetes에서 Pod의 네트워크 트래픽을 정상적으로 전달할 수 있도록 리눅스 커널의 네트워크 동작 방식을 설정합니다.
 
 `sysctl`은 실행 중인 리눅스 커널의 파라미터를 조회하거나 변경할 수 있는 명령어입니다.
 
@@ -341,7 +341,7 @@ net.ipv4.ip_forward = 1
 
 일반적으로 리눅스 호스트는 자신을 목적지로 하는 IP 패킷을 처리하며, IP Forwarding이 비활성화되어 있으면 자신을 거쳐 다른 네트워크 인터페이스로 전달되어야 하는 IP 패킷을 포워딩하지 않습니다.
 
-Kubernetes 노드는 파드 간 통신, 다른 노드에 존재하는 파드와의 통신, 파드와 외부 네트워크 간 통신 등에서 IP 패킷을 다른 네트워크 인터페이스로 전달해야 합니다.
+Kubernetes 노드는 Pod 간 통신, 다른 노드에 존재하는 Pod와의 통신, Pod와 외부 네트워크 간 통신 등에서 IP 패킷을 다른 네트워크 인터페이스로 전달해야 합니다.
 
 {% include code-header.html %}
 ```text
@@ -375,14 +375,14 @@ sysctl net.ipv4.ip_forward
 
 컨테이너 런타임은 containerd를 사용할 것입니다.
 
-초기 쿠버네티스는 Docker Engine과 직접 연동하여 컨테이너를 관리하였습니다.
+초기 Kubernetes는 Docker Engine과 직접 연동하여 컨테이너를 관리하였습니다.
 
 {% include code-header.html %}
 ```
 kubelet -> Docker Engine
 ```
 
-이러한 구조에서는 새로운 컨테이너 런타임을 지원할 때마다 kubelet 내부에 별도의 연동 코드를 구현해야 했습니다. 이를 해결하기 위해 쿠버네티스는 특정 런타임에 종속되지 않는 표준 인터페이스인 CRI(Container Runtime Interface)를 정의하였습니다.
+이러한 구조에서는 새로운 컨테이너 런타임을 지원할 때마다 kubelet 내부에 별도의 연동 코드를 구현해야 했습니다. 이를 해결하기 위해 Kubernetes는 특정 런타임에 종속되지 않는 표준 인터페이스인 CRI(Container Runtime Interface)를 정의하였습니다.
 
 그러나 Docker Engine은 CRI를 구현하지 않았으므로, 기존 호환성을 유지하기 위해 Dockershim이라는 어댑터를 도입하였습니다.
 
@@ -398,7 +398,7 @@ kubelet -- CRI -> Dockershim -> Docker Engine -> containerd -> runc
 kubelet -- CRI -> containerd -> runc
 ```
 
-containerd, CRI-O 등 CRI를 지원하는 런타임이 등장하면서 Dockershim의 필요성은 줄어들었습니다. 이에 쿠버네티스는 유지보수 비용과 구조적 복잡성을 줄이기 위해 v1.20에서 Dockershim을 Deprecated 처리하였으며, v1.24에서 완전히 제거하였습니다.
+containerd, CRI-O 등 CRI를 지원하는 런타임이 등장하면서 Dockershim의 필요성은 줄어들었습니다. 이에 Kubernetes는 유지보수 비용과 구조적 복잡성을 줄이기 위해 v1.20에서 Dockershim을 Deprecated 처리하였으며, v1.24에서 완전히 제거하였습니다.
 
 현재는 CRI를 구현한 다양한 컨테이너 런타임을 사용할 수 있습니다. 그중 containerd는 Docker 생태계에서 오랜 기간 검증되었으며, 폭넓은 사용 사례와 운영 자료를 확보하고 있습니다.
 
@@ -677,7 +677,7 @@ SystemdCgroup = true
 
 ---
 
-이렇게 쿠버네티스 설치를 위한 사전 작업이 모두 완료되었습니다. 다음 글에서는 kubelet, kubeadm, kubectl을 설치해 클러스터를 초기화하고, CNI 플러그인인 Cilium을 구성하는 과정을 다루겠습니다.
+이렇게 Kubernetes 설치를 위한 사전 작업이 모두 완료되었습니다. 다음 글에서는 kubelet, kubeadm, kubectl을 설치해 클러스터를 초기화하고, CNI 플러그인인 Cilium을 구성하는 과정을 다루겠습니다.
 
 # 참고자료
 
