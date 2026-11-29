@@ -71,6 +71,7 @@ files:
 - _posts/infrastructure/25-05-04-set-server-security-handling-and-automatic-busrefresh.md
 - _posts/infrastructure/25-05-25-using-spring-cloud-gateway-in-k8s.md
 - _posts/infrastructure/26-11-29-kubernetes-setup-01-prerequisites.md
+- _posts/infrastructure/26-11-30-kubernetes-setup-02-cluster-and-upgrade.md
 - _posts/java/26-04-03-dto-and-vo-with-java-record.md
 - _posts/object-oriented-design/26-11-08-solid-principles.md
 - _posts/object-oriented-design/26-11-09-design-pattern.md

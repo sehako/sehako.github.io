@@ -10,7 +10,7 @@ date: 2026-11-29
 permalink: "/infrastructure/kubernetes-setup-01-prerequisites/"
 ---
 
-이번 시리즈에서는 오라클 클라우드 인스턴스 단일 노드에 Kubernetes를 설치하여 애플리케이션을 배포해 보려고 합니다. 첫 번째 글에서는 시스템 환경 확인과 설정, containerd와 runc 설치까지의 사전 준비를 다룹니다.
+이번 시리즈에서는 Oracle Cloud 인스턴스 단일 노드에 Kubernetes를 설치하여 애플리케이션을 배포해 보려고 합니다. 첫 번째 글에서는 시스템 환경 확인과 설정, containerd와 runc 설치까지의 사전 준비를 다룹니다.
 
 # 설치 환경
 
@@ -68,7 +68,7 @@ stat -fc %T /sys/fs/cgroup/
 cgroup2fs
 ```
 
-cgroup v1 환경이라면 `tmpfs`로 출력됩니다. 이럴 때 커널이 v2를 지원한다면 각 배포판의 변경 방법에 따라서 변경이 가능하지만, 변경이 불가능하다면 Kubernetes 설치 버전을 낮추거나 OS를 업데이트 해야 합니다.
+cgroup v1 환경이라면 `tmpfs`로 출력됩니다. 이럴 때 커널이 v2를 지원한다면 각 배포판의 변경 방법에 따라서 변경이 가능하지만, 변경이 불가능하다면 Kubernetes 설치 버전을 낮추거나 OS를 업데이트해야 합니다.
 
 ## cgroup controller
 
@@ -119,7 +119,7 @@ systemd
 
 kubelet과 Container Runtime은 Linux의 cgroup을 생성 및 관리하기 위해서 cgroup driver를 사용하며, 둘 모두 동일한 cgroup driver를 사용해야 합니다. kubelet의 기본 cgroup driver는 cgroupfs이고, 이는 cgroup의 파일 시스템에 직접 접근 및 제어합니다.
 
-이때 운영체제의 서비스 관리자가 systemd인 경우에는 cgroupfs이 권장되지 않습니다. 그 이유는 systemd는 cgroup과 강하게 결합되어 있어 각 systemd 유닛으로 cgroup을 할당하기 때문입니다.
+이때 운영체제의 서비스 관리자가 systemd인 경우에는 cgroupfs가 권장되지 않습니다. 그 이유는 systemd는 cgroup과 강하게 결합되어 있어 각 systemd 유닛으로 cgroup을 할당하기 때문입니다.
 
 이런 환경에서 kubelet과 Container Runtime이 cgroupfs를 사용하면 시스템에 두 개의 cgroup 관리자가 존재하게 되고, 이는 시스템 자원에 관한 두 개의 관리 관점이 생기게 되어 자원이 부족한 상황에서 노드의 불안정성이 커질 수 있습니다.
 
@@ -137,7 +137,7 @@ cgroupDriver: systemd
 
 ## 방화벽
 
-Kubernetes 컴포넌트 간 통신에 필요한 포트를 호스트 방화벽이 차단하고 있지 않은지 확인합니다.
+Kubernetes 구성 요소 간 통신에 필요한 포트를 호스트 방화벽이 차단하고 있지 않은지 확인합니다.
 
 {% include code-header.html %}
 ```bash
@@ -150,22 +150,22 @@ Kubernetes는 대표적으로 다음 포트를 사용합니다.
 
 |프로토콜|방향|포트|용도|사용 주체|
 |---|---|---|---|---|
-|TCP|Inbound|`6443`|Kubernetes API Server|모든 컴포넌트|
+|TCP|Inbound|`6443`|Kubernetes API Server|모든 구성 요소|
 |TCP|Inbound|`2379-2380`|etcd API 및 멤버 간 통신|kube-apiserver, etcd|
-|TCP|Inbound|`10250`|Kubelet API|자신, Control Plane|
+|TCP|Inbound|`10250`|kubelet API|자신, Control Plane|
 |TCP|Inbound|`10259`|kube-scheduler|자신|
 |TCP|Inbound|`10257`|kube-controller-manager|자신|
 
-**Worker Node**
+**Worker 노드**
 
 |프로토콜|방향|포트|용도|사용 주체|
 |---|---|---|---|---|
-|TCP|Inbound|`10250`|Kubelet API|자신, Control Plane|
+|TCP|Inbound|`10250`|kubelet API|자신, Control Plane|
 |TCP|Inbound|`10256`|kube-proxy|자신, Load Balancer|
 |TCP|Inbound|`30000-32767`|NodePort Service|모든 접근 주체|
 |UDP|Inbound|`30000-32767`|NodePort Service|모든 접근 주체|
 
-다중 노드 클러스터 구축 시, 이러한 포트들을 필요에 따라서 개방해야 하며, CNI 플러그인에 따라 추가 포트 개방이 필요할 수 있습니다.
+멀티 노드 클러스터 구축 시, 이러한 포트들을 필요에 따라서 개방해야 하며, CNI 플러그인에 따라 추가 포트 개방이 필요할 수 있습니다.
 
 하지만 단일 노드 환경에서는 위 포트들을 개방하지 않아도 상관이 없습니다.
 
@@ -175,14 +175,14 @@ Kubernetes를 설치할 수 있는 환경이라는 것을 확인하면, 해당 �
 
 ## Swap 비활성화
 
-Kubernetes는 기본적으로 Swap이 활성화된 노드에서 kubelet이 실행되지 않도록 설정되어 있습니다. 다음 명령어로 Swap을 비활성화 하도록 하겠습니다.
+Kubernetes는 기본적으로 Swap이 활성화된 노드에서 kubelet이 실행되지 않도록 설정되어 있습니다. 다음 명령어로 Swap을 비활성화하도록 하겠습니다.
 
 {% include code-header.html %}
 ```shell
 sudo swapoff -a
 ```
 
-또한 재부팅 상황에서도 Swap이 비활성화 될 수 있도록 다음 명령어로 설정 파일 백업 및 비활성 처리를 합니다.
+또한 재부팅 상황에서도 Swap이 비활성화될 수 있도록 다음 명령어로 설정 파일 백업 및 비활성 처리를 합니다.
 
 {% include code-header.html %}
 ```shell
@@ -199,7 +199,7 @@ sudo vi /etc/fstab
 # /.swapfile    none    swap    sw      0       0
 ```
 
-Kubernetes에서 Swap을 비활성화 하는 이유는 초기 설계에서 시스템에 Swap이 개입하게 되면 다음 어려움이 존재하기 때문이었습니다.
+Kubernetes에서 Swap을 비활성화하는 이유는 초기 설계에서 시스템에 Swap이 개입하게 되면 다음 어려움이 존재하기 때문이었습니다.
 
 - 스케줄링 시 자원 산정의 어려움
 
@@ -215,7 +215,7 @@ Swap으로 보조저장장치에 적재된 데이터에 다시 접근할 때 데
 
 하나의 노드에서 여러 워크로드가 실행되기 때문에 특정 워크로드의 자원 사용이 다른 워크로드에 영향을 줄 수 있습니다.
 
-이때 Swap이 활성화 되면 어떤 Pod의 자체적인 메모리 사용량에 변화가 없어도 성능 저하를 겪을 수 있습니다. 이를 시끄러운 이웃 문제라고 합니다.
+이때 Swap이 활성화되면 어떤 Pod의 자체적인 메모리 사용량에 변화가 없어도 성능 저하를 겪을 수 있습니다. 이를 시끄러운 이웃 문제라고 합니다.
 
 이러한 문제는 kubelet, Container Runtime, systemd 등 노드 운영에 필수적인 프로세스의 I/O에도 영향을 줄 수 있습니다.
 
@@ -223,13 +223,13 @@ Swap으로 보조저장장치에 적재된 데이터에 다시 접근할 때 데
 >
 >Kubernetes는 메모리 부족 상황 시 일부 Pod를 종료하여 노드의 자원을 확보하며, 이후 Pod에 대한 설정과 여유 자원 유무에 따라서 자원이 충분한 노드에 다시 스케줄링을 수행합니다.
 
-### 워커 노드의 Swap 활용
+### Worker 노드의 Swap 활용
 
-지금 시스템은 하나의 노드가 컨트롤 플레인과 워커 노드 두 개의 역할을 같이 수행하므로 Swap을 무조건 비활성화 해야 합니다. 컨트롤 플레인에서 Swap을 활성화 할 경우 핵심 구성 요소의 성능 저하가 클러스터 전체에 영향을 미칠 수 있기 때문입니다.
+지금 시스템은 하나의 노드가 Control Plane과 Worker 노드 두 개의 역할을 같이 수행하므로 Swap을 무조건 비활성화해야 합니다. Control Plane에서 Swap을 활성화할 경우 핵심 구성 요소의 성능 저하가 클러스터 전체에 영향을 미칠 수 있기 때문입니다.
 
-하지만 워커 노드의 경우에는 Swap을 활성화 할 수 있으며, 이는 일시적인 메모리 사용량 급증으로 인한 Pod의 종료 방지 및 유연한 메모리 관리를 통해 노드의 안정성을 확보하려는 경우 고려할만한 선택지라고 합니다.
+하지만 Worker 노드의 경우에는 Swap을 활성화할 수 있으며, 이는 일시적인 메모리 사용량 급증으로 인한 Pod의 종료 방지 및 유연한 메모리 관리를 통해 노드의 안정성을 확보하려는 경우 고려할만한 선택지라고 합니다.
 
-워커 노드에서 Swap을 활성화 하기 위해서는 `KubeletConfiguration`의 `failSwapOn`과 `memorySwap`을 설정하면 됩니다.
+Worker 노드에서 Swap을 활성화하기 위해서는 `KubeletConfiguration`의 `failSwapOn`과 `memorySwap`을 설정하면 됩니다.
 
 {% include code-header.html %}
 ```yaml
@@ -339,7 +339,7 @@ sudo vi /etc/sysctl.d/k8s.conf
 net.ipv4.ip_forward = 1
 ```
 
-일반적으로 Linux 호스트는 자신을 목적지로 하는 IP 패킷을 처리하며, IP Forwarding이 비활성화되어 있으면 자신을 거쳐 다른 네트워크 인터페이스로 전달되어야 하는 IP 패킷을 포워딩하지 않습니다.
+일반적으로 Linux 호스트는 자신을 목적지로 하는 IP 패킷을 처리하며, IP Forwarding이 비활성화되어 있으면 자신을 거쳐 다른 네트워크 인터페이스로 전달되어야 하는 IP 패킷을 전달하지 않습니다.
 
 Kubernetes 노드는 Pod 간 통신, 다른 노드에 존재하는 Pod와의 통신, Pod와 외부 네트워크 간 통신 등에서 IP 패킷을 다른 네트워크 인터페이스로 전달해야 합니다.
 
@@ -457,7 +457,7 @@ ctr github.com/containerd/containerd/v2 v2.3.3
 
 앞서 시스템의 서비스 관리자가 systemd인 경우에는 kubelet과 Container Runtime 환경 모두 systemd 환경에서 동작하도록 설정해야 한다고 했습니다.
 
-이를 위해 공식 containerd systemd unit 파일을 시스템에 설치합니다.
+이를 위해 공식 containerd systemd 유닛 파일을 시스템에 설치합니다.
 
 {% include code-header.html %}
 ```bash
@@ -468,7 +468,7 @@ https://raw.githubusercontent.com/containerd/containerd/v2.3.3/containerd.servic
 -o /usr/local/lib/systemd/system/containerd.service
 ```
 
-등록된 unit 파일을 `cat`으로 확인합니다.
+등록된 유닛 파일을 `cat`으로 확인합니다.
 
 {% include code-header.html %}
 ```bash
@@ -498,7 +498,7 @@ systemd
           └── Container cgroup
 ```
 
-unit 파일을 추가했으므로 systemd가 설정을 다시 읽도록 합니다.
+유닛 파일을 추가했으므로 systemd가 설정을 다시 읽도록 합니다.
 
 {% include code-header.html %}
 ```bash
@@ -639,7 +639,7 @@ sudo /usr/local/bin/ctr version
 
 Client와 Server 정보가 모두 출력된다면 containerd 데몬과 정상적으로 통신하고 있는 것입니다.
 
-### CRI Plugin 상태 확인
+### CRI 플러그인 상태 확인
 
 {% include code-header.html %}
 ```bash
@@ -647,7 +647,7 @@ sudo /usr/local/bin/ctr plugins ls \
   | grep 'io.containerd.cri.v1'
 ```
 
-Kubernetes가 containerd를 Container Runtime으로 사용하려면 CRI Plugin이 활성화되어 있어야 합니다.
+Kubernetes가 containerd를 Container Runtime으로 사용하려면 CRI 플러그인이 활성화되어 있어야 합니다.
 
 containerd 2.x에서는 다음 두 플러그인이 `ok` 상태여야 합니다.
 
@@ -677,7 +677,7 @@ SystemdCgroup = true
 
 ---
 
-이렇게 Kubernetes 설치를 위한 사전 작업이 모두 완료되었습니다. 다음 글에서는 kubelet, kubeadm, kubectl을 설치해 클러스터를 초기화하고, CNI 플러그인인 Cilium을 구성하는 과정을 다루겠습니다.
+이렇게 Kubernetes 설치를 위한 사전 작업이 모두 완료되었습니다. 다음 글에서는 kubelet, kubeadm, kubectl을 설치해 클러스터를 초기화한 뒤, Helm을 설치하고 CNI 플러그인인 Cilium을 구성하는 과정과 각 구성 요소의 업데이트 방법을 다루겠습니다.
 
 # 참고자료
 
