@@ -30,11 +30,11 @@ permalink: "/infrastructure/kubernetes-setup-01-prerequisites/"
 
 Kubernetes를 설치하기 위해서 우선은 운영체제 시스템에 대한 점검이 필요합니다.
 
-사실 현대 리눅스 배포판을 사용하는 경우에는 이런 설정을 굳이 확인할 필요는 없습니다. 그래도 Kubernetes가 운영체제와 어떤 방식으로 상호작용하는지 알아보기 위해서 정리합니다.
+사실 현대 Linux 배포판을 사용하는 경우에는 이런 설정을 굳이 확인할 필요는 없습니다. 그래도 Kubernetes가 운영체제와 어떤 방식으로 상호작용하는지 알아보기 위해서 정리합니다.
 
 ## cgroup 버전
 
-cgroup은 리눅스 커널에서 프로세스의 CPU, 메모리, 디스크 I/O 등의 자원 사용량을 제한하고 추적하는 기능입니다. Kubernetes의 자원 관리 기능 또한 cgroup에 의존합니다.
+cgroup은 Linux 커널에서 프로세스의 CPU, 메모리, 디스크 I/O 등의 자원 사용량을 제한하고 추적하는 기능입니다. Kubernetes의 자원 관리 기능 또한 cgroup에 의존합니다.
 
 {% include code-header.html %}
 ```text
@@ -51,8 +51,8 @@ cgroup은 v1과 v2가 존재하며, 다음과 같은 차이점이 존재합니�
 
 | 구분            | cgroup v1            | cgroup v2    |
 | ------------- | -------------------- | ------------ |
-| 계층 구조         | 자원 컨트롤러별 개별 계층 구성 가능 | 단일 통합 계층     |
-| 자원 관리         | 컨트롤러별 독립적인 관리        | 일관된 계층 기반 관리 |
+| 계층 구조         | 자원 controller별 개별 계층 구성 가능 | 단일 통합 계층     |
+| 자원 관리         | controller별 독립적인 관리        | 일관된 계층 기반 관리 |
 | 메모리 추적        | 상대적으로 제한적            | 더 정교한 메모리 추적 |
 | Kubernetes 지원 | v1.35부터 Deprecated   | 권장 방식        |
 
@@ -72,7 +72,7 @@ cgroup v1 환경이라면 `tmpfs`로 출력됩니다. 이럴 때 커널이 v2를
 
 ## cgroup controller
 
-cgroup은 내부적으로 각 자원 영역을 담당하는 컨트롤러를 통해서 자원을 관리하는 구조입니다. 다음 명령어로 시스템이 어떤 cgroup controller를 지원하는지 확인할 수 있습니다.
+cgroup은 내부적으로 각 자원 영역을 담당하는 controller를 통해서 자원을 관리하는 구조입니다. 다음 명령어로 시스템이 어떤 cgroup controller를 지원하는지 확인할 수 있습니다.
 
 {% include code-header.html %}
 ```shell
@@ -117,7 +117,7 @@ ps -p 1 -o comm=
 systemd
 ```
 
-kubelet과 컨테이너 런타임은 리눅스의 cgroup을 생성 및 관리하기 위해서 cgroup driver를 사용하며, 둘 모두 동일한 cgroup driver를 사용해야 합니다. kubelet의 기본 cgroup driver는 cgroupfs이고, 이는 cgroup의 파일 시스템에 직접 접근 및 제어합니다.
+kubelet과 컨테이너 런타임은 Linux의 cgroup을 생성 및 관리하기 위해서 cgroup driver를 사용하며, 둘 모두 동일한 cgroup driver를 사용해야 합니다. kubelet의 기본 cgroup driver는 cgroupfs이고, 이는 cgroup의 파일 시스템에 직접 접근 및 제어합니다.
 
 이때 운영체제의 서비스 관리자가 systemd인 경우에는 cgroupfs이 권장되지 않습니다. 그 이유는 systemd는 cgroup과 강하게 결합되어 있어 각 systemd 유닛으로 cgroup을 할당하기 때문입니다.
 
@@ -242,7 +242,7 @@ memorySwap:
 
 ## 커널 모듈 설정
 
-Kubernetes와 컨테이너 런타임은 컨테이너의 파일 시스템 및 네트워크를 구성하기 위해 리눅스 커널에서 제공하는 기능을 활용합니다.
+Kubernetes와 컨테이너 런타임은 컨테이너의 파일 시스템 및 네트워크를 구성하기 위해 Linux 커널에서 제공하는 기능을 활용합니다.
 
 필요한 커널 모듈은 사용하는 컨테이너 런타임과 CNI 플러그인의 구현 방식에 따라 달라집니다.
 
@@ -269,7 +269,7 @@ overlay
 sudo modprobe overlay
 ```
 
-`overlay` 모듈은 리눅스 커널에서 OverlayFS(Overlay Filesystem)를 사용할 수 있도록 하는 커널 모듈로, 컨테이너 런타임에서 효율적인 컨테이너 파일 시스템을 구성하기 위해 사용합니다.
+`overlay` 모듈은 Linux 커널에서 OverlayFS(Overlay Filesystem)를 사용할 수 있도록 하는 커널 모듈로, 컨테이너 런타임에서 효율적인 컨테이너 파일 시스템을 구성하기 위해 사용합니다.
 
 컨테이너 이미지는 여러 파일 시스템 레이어로 구성되는데, 컨테이너를 생성할 때마다 이미지 전체를 복제하면 디스크 사용량과 컨테이너 생성 비용이 증가합니다.
 
@@ -321,9 +321,9 @@ net.bridge.bridge-nf-call-ip6tables = 1
 
 ## 네트워크 sysctl 설정
 
-Kubernetes에서 Pod의 네트워크 트래픽을 정상적으로 전달할 수 있도록 리눅스 커널의 네트워크 동작 방식을 설정합니다.
+Kubernetes에서 Pod의 네트워크 트래픽을 정상적으로 전달할 수 있도록 Linux 커널의 네트워크 동작 방식을 설정합니다.
 
-`sysctl`은 실행 중인 리눅스 커널의 파라미터를 조회하거나 변경할 수 있는 명령어입니다.
+`sysctl`은 실행 중인 Linux 커널의 파라미터를 조회하거나 변경할 수 있는 명령어입니다.
 
 서버 재부팅 이후에도 설정이 유지되도록 `/etc/sysctl.d/k8s.conf` 파일을 생성합니다.
 
@@ -339,7 +339,7 @@ sudo vi /etc/sysctl.d/k8s.conf
 net.ipv4.ip_forward = 1
 ```
 
-일반적으로 리눅스 호스트는 자신을 목적지로 하는 IP 패킷을 처리하며, IP Forwarding이 비활성화되어 있으면 자신을 거쳐 다른 네트워크 인터페이스로 전달되어야 하는 IP 패킷을 포워딩하지 않습니다.
+일반적으로 Linux 호스트는 자신을 목적지로 하는 IP 패킷을 처리하며, IP Forwarding이 비활성화되어 있으면 자신을 거쳐 다른 네트워크 인터페이스로 전달되어야 하는 IP 패킷을 포워딩하지 않습니다.
 
 Kubernetes 노드는 Pod 간 통신, 다른 노드에 존재하는 Pod와의 통신, Pod와 외부 네트워크 간 통신 등에서 IP 패킷을 다른 네트워크 인터페이스로 전달해야 합니다.
 
@@ -355,7 +355,7 @@ Pod A → 가상 네트워크 인터페이스
                Internet
 ```
 
-이를 위해 `net.ipv4.ip_forward`를 활성화하여 리눅스 호스트가 IPv4 패킷을 라우터처럼 전달할 수 있도록 설정합니다.
+이를 위해 `net.ipv4.ip_forward`를 활성화하여 Linux 호스트가 IPv4 패킷을 라우터처럼 전달할 수 있도록 설정합니다.
 
 아래 명령어를 실행하여 재부팅 없이 현재 시스템에 설정을 적용합니다.
 
@@ -547,9 +547,9 @@ version = 4
 
 runc는 OCI 명세를 따르는 오픈소스 프로젝트로, containerd와 마찬가지로 컨테이너 런타임이지만 두 계층의 책임 영역이 다릅니다.
 
-containerd가 이미지 다운로드, 저장, 생성 및 실행 요청, 생명주기 관리를 담당한다면, runc는 리눅스 커널의 cgroup, namespace 등의 기능을 통해 실제로 격리된 컨테이너 프로세스를 생성하고 실행하는 것을 담당합니다.
+containerd가 이미지 다운로드, 저장, 생성 및 실행 요청, 생명주기 관리를 담당한다면, runc는 Linux 커널의 cgroup, namespace 등의 기능을 통해 실제로 격리된 컨테이너 프로세스를 생성하고 실행하는 것을 담당합니다.
 
-containerd는 위에 설정한 것처럼 리눅스에서 컨테이너를 생성할 때 OCI Runtime으로 runc를 사용합니다.
+containerd는 위에 설정한 것처럼 Linux에서 컨테이너를 생성할 때 OCI Runtime으로 runc를 사용합니다.
 
 >**OCI (Open Container Initiative)**
 >
@@ -649,7 +649,7 @@ sudo /usr/local/bin/ctr plugins ls \
 
 Kubernetes가 containerd를 컨테이너 런타임으로 사용하려면 CRI Plugin이 활성화되어 있어야 합니다.
 
-containerd 2.x에서는 다음 두 Plugin이 `ok` 상태여야 합니다.
+containerd 2.x에서는 다음 두 플러그인이 `ok` 상태여야 합니다.
 
 {% include code-header.html %}
 ```text
