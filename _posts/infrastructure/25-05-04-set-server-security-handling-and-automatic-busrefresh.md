@@ -143,7 +143,7 @@ curl -X POST http://localhost:8081/actuator/busrefresh
 
 {% include code-header.html %}
 ```yaml
-name: Refresh Spring Config Server
+{% raw %}name: Refresh Spring Config Server
 
 on:
   push:
@@ -157,7 +157,7 @@ jobs:
         run: |
           curl --http1.1 -X POST http://52.79.204.137:8081/actuator/busrefresh \
                -H "Content-Type: application/json" \
-               -H "Authorization: Basic ${{secrets.BASIC_AUTH_HEADER}}"
+               -H "Authorization: Basic ${{secrets.BASIC_AUTH_HEADER}}"{% endraw %}
 ```
 
 또한 앞서 설정한 설정 서버의 보안 처리를 위해서 레포지토리 설정에서 설정 서버가 요구하는 아이디 패스워드의 Basic 인증 값을 명시하기만 하면 됩니다.

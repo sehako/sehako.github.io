@@ -120,6 +120,7 @@ module BlogSync
         transformed = normalize_trailing_whitespace(transformed)
         transformed = remove_source_metadata(transformed)
         transformed = transform_wikilinks(transformed, stem)
+        transformed = protect_liquid_in_code(transformed)
         files["_posts/#{slug}/#{post.basename}"] = with_permalink(transformed, permalink)
 
         asset_directory = source.join(SOURCE_ASSETS, name, stem)
@@ -180,7 +181,8 @@ module BlogSync
     CODE_HEADER = "{% include code-header.html %}"
     FENCE = /\A(`{3,}|~{3,})/
 
-    # Adds the copy-button include before every top-level fenced code block.
+    # Adds the copy-button include before every top-level fenced code block,
+    # except Mermaid blocks, which are rendered as diagrams.
     def add_code_headers(raw)
       fence = nil
       previous = nil
@@ -189,13 +191,56 @@ module BlogSync
         marker = line[FENCE, 1]
         if fence.nil? && marker
           fence = marker
-          line = "#{CODE_HEADER}\n#{line}" unless previous&.strip == CODE_HEADER
+          mermaid = line.delete_prefix(marker).strip == "mermaid"
+          line = "#{CODE_HEADER}\n#{line}" unless mermaid || previous&.strip == CODE_HEADER
         elsif fence && marker && marker[0] == fence[0] && marker.length >= fence.length && line.strip == marker
           fence = nil
         end
         previous = original
         line
       end.join
+    end
+
+    LIQUID = /\{\{|\{%/
+    RAW_TAG = /\{%-?\s*(?:end)?raw\s*-?%\}/
+    # A fence at any depth, including inside lists and blockquotes.
+    NESTED_FENCE = /\A[ \t>]*(?:(`{3,})(?=[^`]*$)|(~{3,}))/
+    RAW_TAG_OR_CODE_SPAN = /(#{RAW_TAG})|(?<!`)(`+)(?!`).+?(?<!`)\2(?!`)/
+
+    # Keeps Liquid from evaluating template syntax (Helm, GitHub Actions) shown in code.
+    # Code the author already put between raw tags is left as written.
+    def protect_liquid_in_code(raw)
+      lines = raw.lines
+      in_raw = false
+      index = 0
+      while index < lines.length
+        match = lines[index].match(NESTED_FENCE)
+        unless match
+          lines[index] = lines[index].gsub(RAW_TAG_OR_CODE_SPAN) do |found|
+            if Regexp.last_match(1)
+              in_raw = !found.include?("endraw")
+              found
+            elsif in_raw || !found.match?(LIQUID) || found.match?(RAW_TAG)
+              found
+            else
+              "{% raw %}#{found}{% endraw %}"
+            end
+          end
+          index += 1
+          next
+        end
+
+        marker = match[1] || match[2]
+        closing = /\A[ \t>]*#{marker[0]}{#{marker.length},}[ \t]*$/
+        stop = ((index + 1)...lines.length).find { |i| lines[i].match?(closing) } || lines.length
+        body = lines[(index + 1)...stop].join
+        if !in_raw && body.match?(LIQUID) && !body.match?(RAW_TAG)
+          lines[index + 1] = "{% raw %}#{lines[index + 1]}"
+          lines[stop - 1] = lines[stop - 1].sub(/\r?\n?\z/) { |ending| "{% endraw %}#{ending}" }
+        end
+        index = stop + 1
+      end
+      lines.join
     end
 
     def normalize_trailing_whitespace(raw)

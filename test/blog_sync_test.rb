@@ -83,6 +83,40 @@ class BlogSyncTest < Minitest::Test
     assert_includes post, "#{header}\n````md\n```java"
   end
 
+  def test_mermaid_blocks_get_no_copy_header
+    source_post("25-03-04-new-post", body: "```mermaid\nflowchart LR\n```\n\n```bash\nls\n```\n")
+
+    sync.run(write: true)
+    post = read("#{@root}/_posts/authentication-security/25-03-04-new-post.md")
+
+    assert_equal 1, post.scan("{% include code-header.html %}").length
+    assert_includes post, "{% include code-header.html %}\n```bash"
+  end
+
+  def test_liquid_syntax_in_code_is_wrapped_in_raw
+    body = "Use `{{ }}` and `plain`.\n\n```yaml\nname: {{ .Release.Name }}\nimage: x\n```\n\n" \
+           "> ```yaml\n> token: ${{ secrets.TOKEN }}\n> ```\n"
+    source_post("25-03-04-new-post", body: body)
+
+    sync.run(write: true)
+    post = read("#{@root}/_posts/authentication-security/25-03-04-new-post.md")
+
+    assert_includes post, "Use {% raw %}`{{ }}`{% endraw %} and `plain`."
+    assert_includes post, "```yaml\n{% raw %}name: {{ .Release.Name }}\nimage: x{% endraw %}\n```"
+    assert_includes post, "> ```yaml\n{% raw %}> token: ${{ secrets.TOKEN }}{% endraw %}\n> ```"
+  end
+
+  def test_existing_raw_tags_and_liquid_outside_code_are_unchanged
+    body = "{% raw %}\n```yaml\na: {{ b }}\n```\n{% endraw %}\n\n```liquid\n{% raw %}{{ c }}{% endraw %}\n```\n\n{{ site.title }}\n"
+    source_post("25-03-04-new-post", body: body)
+
+    sync.run(write: true)
+    post = read("#{@root}/_posts/authentication-security/25-03-04-new-post.md")
+
+    assert_equal 2, post.scan("{% raw %}").length
+    assert_includes post, "\n{{ site.title }}\n"
+  end
+
   def test_unregistered_category_folder_with_posts_warns
     source_post("25-03-04-new-post")
     write("#{@source}/area/블로그/글/새 카테고리/25-03-05-draft.md", "---\ntitle: Draft\n---\n")
